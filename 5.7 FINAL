@@ -1,0 +1,134 @@
+SELECT description,
+       course_no,
+       TO_CHAR(cost, '$9,999') AS cost
+FROM course
+WHERE cost < (SELECT AVG(cost) FROM course)
+ORDER BY cost DESC;
+
+SELECT DISTINCT c.course_no,
+       c.description,
+       TO_CHAR(c.cost, '$9,999') AS cost,
+       s.start_date_time
+FROM course c
+JOIN section s ON c.course_no = s.course_no
+ORDER BY c.course_no, c.description;
+
+SELECT student_id,
+       first_name,
+       last_name,
+       street_address,
+       state,
+       zip
+FROM student
+WHERE city = 'Brooklyn'
+ORDER BY last_name, first_name;
+
+SELECT i.first_name,
+       i.last_name,
+       COUNT(s.section_id) AS num_sections
+FROM instructor i
+LEFT JOIN section s ON i.instructor_id = s.instructor_id
+GROUP BY i.first_name, i.last_name
+ORDER BY num_sections DESC;
+
+SELECT s.first_name,
+       s.last_name,
+       s.street_address,
+       s.zip
+FROM student s
+WHERE s.zip = (
+    SELECT i.zip
+    FROM instructor i
+    WHERE i.first_name = 'Tom' AND i.last_name = 'Wojick'
+);
+
+SELECT s.student_id,
+       s.salutation,
+       s.first_name,
+       s.last_name
+FROM student s
+WHERE s.registration_date < (
+    SELECT registration_date
+    FROM student
+    WHERE first_name = 'Vera' AND last_name = 'Wetcel'
+)
+
+ORDER BY s.registration_date;
+
+SELECT s.student_id
+FROM student s
+LEFT JOIN enrollment e ON s.student_id = e.student_id
+WHERE e.student_id IS NULL;
+
+CREATE OR REPLACE VIEW all_people_view AS
+SELECT salutation,
+       first_name || ' ' || last_name AS full_name,
+       street_address,
+       zip,
+       phone
+FROM student
+UNION ALL
+SELECT salutation,
+       first_name || ' ' || last_name AS full_name,
+       street_address,
+       zip,
+       phone
+FROM instructor;
+
+DESCRIBE enrollment;
+
+SELECT s.first_name,
+       s.last_name,
+       s.student_id
+FROM student s
+JOIN enrollment e ON s.student_id = e.student_id
+WHERE e.final_grade = (SELECT MAX(final_grade) FROM enrollment);
+
+SELECT c.course_no,
+       c.description,
+       COUNT(s.section_id) AS num_sections
+FROM course c
+JOIN section s ON c.course_no = s.course_no
+GROUP BY c.course_no, c.description
+HAVING COUNT(s.section_id) > 5
+ORDER BY num_sections DESC;
+
+
+DESCRIBE course;
+
+SELECT c.course_no AS course_no,
+       c.description AS course_desc,
+       TO_CHAR(c.cost, '$9,999') AS cost,
+       c.prerequisite AS prereq_course_no,
+       cp.description AS prereq_desc
+FROM course c
+LEFT JOIN course cp ON c.prerequisite = cp.course_no
+ORDER BY c.course_no;
+
+SELECT c.course_no,
+       c.description,
+       COUNT(s.section_id) AS num_sections
+FROM course c
+JOIN section s ON c.course_no = s.course_no
+GROUP BY c.course_no, c.description
+HAVING COUNT(s.section_id) = (
+    SELECT MAX(section_count)
+    FROM (
+        SELECT COUNT(section_id) AS section_count
+        FROM section
+        GROUP BY course_no
+    )
+)
+ORDER BY c.course_no;
+
+SELECT c.course_no,
+       c.description,
+       s.start_date_time,
+       s.capacity,
+       COUNT(e.student_id) AS enrolled_students
+FROM course c
+JOIN section s ON c.course_no = s.course_no
+LEFT JOIN enrollment e ON s.section_id = e.section_id
+GROUP BY c.course_no, c.description, s.start_date_time, s.capacity
+HAVING COUNT(e.student_id) > s.capacity
+ORDER BY c.course_no;
